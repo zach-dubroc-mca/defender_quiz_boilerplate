@@ -1,0 +1,243 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NextDefender</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.5;
+            background: #f9f9f9;
+            color: #333;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a3c6d;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .question {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .options label {
+            display: block;
+            margin: 0.8rem 0;
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+            .options label:hover {
+                background: #f0f4ff;
+            }
+
+        input[type="radio"] {
+            margin-right: 12px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+        }
+
+        button {
+            padding: 10px 24px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            color: white;
+        }
+
+        #prev {
+            background: #6c757d;
+        }
+
+        #next, #submit {
+            background: #0d6efd;
+        }
+
+        #prev:hover {
+            background: #5a6268;
+        }
+
+        #next:hover, #submit:hover {
+            background: #0b5ed7;
+        }
+
+        #result {
+            display: none;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+
+        .correct {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .incorrect {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .explanation {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f1f3f5;
+            border-left: 4px solid #6c757d;
+            border-radius: 4px;
+        }
+
+        .question-result {
+            margin-bottom: 2.5rem;
+        }
+
+        .score-big {
+            font-size: 3.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 1rem 0;
+            color: #1a3c6d;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>NextDefender Quiz</h1>
+
+    <div id="quiz" class="card">
+        <div id="question-container"></div>
+
+        <div class="nav-buttons">
+            <button id="prev">Previous</button>
+            <button id="next">Next</button>
+            <button id="submit" class="hidden">Submit Quiz</button>
+        </div>
+    </div>
+
+    <div id="result" class="card"></div>
+
+    <script>
+        const questions = [
+            {
+                "id": 1,
+                "question": "questions formatted as JSON go here, keys are id, question, options[], correct, explanation",
+                "options": [
+                    "opt 1",
+                    "opt 2",
+                    "opt 3",
+                    "opt 4"
+                ],
+                "correct": "option 3",
+                "explanation": "option 3 was correct because ____"
+            },
+        ]
+        let currentIndex = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+
+        const questionContainer = document.getElementById("question-container");
+        const prevBtn = document.getElementById("prev");
+        const nextBtn = document.getElementById("next");
+        const submitBtn = document.getElementById("submit");
+        const resultDiv = document.getElementById("result");
+
+        // Initial render
+        renderQuestion(0);
+
+        function renderQuestion(index) {
+            if (index < 0 || index >= questions.length) return;
+            currentIndex = index;
+            const q = questions[index];
+
+            let html = `<div class="question">${index + 1}. ${q.question}</div>`;
+            html += '<div class="options">';
+
+            q.options.forEach(option => {
+                const isChecked = userAnswers[index] === option;
+                html += `
+                        <label>
+                            <input type="radio" name="q${index}" value="${option}" ${isChecked ? 'checked' : ''}>
+                            ${option}
+                        </label>`;
+            });
+
+            html += '</div>';
+            questionContainer.innerHTML = html;
+
+            prevBtn.disabled = index === 0;
+            nextBtn.classList.toggle("hidden", index === questions.length - 1);
+            submitBtn.classList.toggle("hidden", index !== questions.length - 1);
+        }
+
+        // Save answer when radio changes
+        questionContainer.addEventListener("change", e => {
+            if (e.target.type === "radio") {
+                userAnswers[currentIndex] = e.target.value;
+            }
+        });
+
+        prevBtn.addEventListener("click", () => {
+            if (currentIndex > 0) renderQuestion(currentIndex - 1);
+        });
+
+        nextBtn.addEventListener("click", () => {
+            if (currentIndex < questions.length - 1) renderQuestion(currentIndex + 1);
+        });
+
+        submitBtn.addEventListener("click", () => {
+            let correctCount = 0;
+
+            let html = '<h2>Your Results</h2>';
+            html += '<div class="score-big">Calculating...</div>'; // placeholder
+
+            questions.forEach((q, i) => {
+                const userAns = userAnswers[i];
+                const isCorrect = userAns === q.correct;
+                if (isCorrect) correctCount++;
+
+                const statusClass = isCorrect ? "correct" : "incorrect";
+
+                html += `
+                        <div class="question-result ${statusClass}">
+                            <strong>${i + 1}. ${q.question}</strong><br>
+                            <strong>Your answer:</strong> ${userAns || "<em>not answered</em>"}<br>
+                            <strong>Correct answer:</strong> ${q.correct}<br>
+                            <div class="explanation">
+                                <strong>Explanation:</strong><br>${q.explanation.replace(/\n/g, "<br>")}
+                            </div>
+                        </div>`;
+            });
+
+            html = html.replace("Calculating...", `${correctCount} / ${questions.length} correct`);
+
+            resultDiv.innerHTML = html;
+            document.getElementById("quiz").style.display = "none";
+            resultDiv.style.display = "block";
+        });
+    </script>
+</body>
+</html>
